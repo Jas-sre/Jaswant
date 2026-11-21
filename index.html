@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#151c1d">
+  <meta name="description" content="Jaswant Sreram P., first-year Computer Science and Engineering student at Shiv Nadar University Chennai. Explore Smart PDF Analyser and BillShield.">
+  <title>Jaswant Sreram P. — Portfolio</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./interactions.js" defer></script>
+  <script src="./chapters.js" defer></script>
+  <script type="module" src="./scene.js"></script>
+</head>
+<body>
+<div id="js-chrome">
+  <div class="art" aria-hidden="true"><div class="fallback">JS</div><canvas class="monogram"></canvas></div>
+  <a class="skip" href="#about">Skip to content</a>
+  <header class="site-header">
+    <a class="logotype" href="#home" aria-label="Jaswant, home">JS</a>
+    <nav aria-label="Main navigation"><a href="#about">About</a><a href="#work">Work</a><a href="#contact">Contact</a></nav>
+  </header>
+  <svg aria-hidden="true" class="journey-line" viewBox="0 0 1000 700" preserveAspectRatio="none"><path pathLength="1" fill="none"/></svg><main id="home">
+    <div class="hero-runway">
+      <section class="hero" aria-labelledby="name">
+        <div class="content">
+          <div class="place"><canvas width="148" height="148" class="globe" aria-hidden="true"></canvas><span>Chennai, India</span></div>
+          <h1 id="name">Jaswant<br><em>Sreram P.</em></h1>
+          <p class="summary">First-year Computer Science &amp; Engineering student<br>at Shiv Nadar University Chennai.</p>
+          <a class="button button-light" href="#work">Selected work &nbsp; ↗</a>
+        </div>
+      <div class="hero-foot"><span>Personal portfolio</span><a href="#about">Scroll to explore ↓</a></div></section>
+    </div>
+
+    <section class="about section" id="about" aria-labelledby="about-title"><h2 class="chapter-title" id="about-title">About me</h2><div class="float-card">
+      <div class="about-art"><canvas class="lens" aria-label="A reflective infinity sculpture"></canvas></div>
+      <div class="about-copy">
+      <p class="intro">I’m Jaswant, a first-year CSE Core student at Shiv Nadar University Chennai. I like picking up an unfamiliar idea and building something small enough to test it.</p><p>With Smart PDF Analyser, I explored what makes a search result useful. Designing BillShield with my teammates taught me to look at a workflow through the eyes of the person using it. I’m still discovering which problems I want to spend more time on.</p></div>
+    </div></section>
+
+    <section class="academics section" id="academics" aria-labelledby="academics-title"><h2 class="chapter-title" id="academics-title">Academics</h2><div class="float-card">
+      
+      <ol class="education">
+        <li><div><h3>B.Tech. Computer Science &amp; Engineering (Core)</h3><p>Shiv Nadar University Chennai</p></div><span>2026–2030</span></li>
+        <li><div><h3>Class 12</h3><p>DAV School, Adambakkam, Chennai</p></div><span>2024–2026 · 96.2%</span></li>
+        <li><div><h3>Class 10</h3><p>DAV School, Adambakkam, Chennai</p></div><span>2022–2024 · 95.8%</span></li>
+      </ol>
+    </div></section>
+
+    <section class="work section" id="work" aria-labelledby="work-title"><h2 class="chapter-title" id="work-title">Selected projects</h2>
+      
+      <article class="project float-card">
+        <div class="project-visual pdf-visual" aria-hidden="true">
+          <div class="project-object document-stack">
+            <div class="document-cover"><span>PDF</span><div class="document-lines"></div></div>
+            <div class="document-sheet"><span>Ranked passages</span><div class="ranking"><i></i><i></i><i></i></div><code>TF-IDF / BM25</code></div>
+          </div>
+        </div>
+        <div class="project-copy">
+          <p class="eyebrow">Solo project · Python</p>
+          <h3>Smart PDF Analyser</h3>
+          <p>Upload a PDF to explore document statistics, find key sentences, or search for relevant passages. I implemented TF-IDF keyword extraction and BM25 ranking from scratch to see how classical search works.</p>
+          <div class="links"><a class="button" href="https://smart-pdf-analyser.streamlit.app/">Live demo</a><a href="https://github.com/Jas-sre/smart-pdf-analyser">Source code</a></div>
+        </div>
+      </article>
+      <article class="project float-card">
+        <div class="project-visual bill-visual" aria-hidden="true">
+          <div class="project-object bill-sheet"><span>30-day outlook</span><svg viewBox="0 0 260 100" focusable="false"><path d="M0 29H260 M0 59H260 M0 89H260" stroke="#b6dec1" stroke-opacity=".3"/><path d="M0 37 L30 37 L48 49 L93 49 L107 71 L142 71 L160 80 L180 23 L222 23 L240 44 L260 44" fill="none" stroke="#c2ffc0" stroke-width="3" stroke-linejoin="round"/></svg><span>Recurring payments</span></div>
+        </div>
+        <div class="project-copy">
+          <p class="eyebrow">Team project · Fintech prototype</p>
+          <h3>BillShield</h3>
+          <p>A prototype that puts recurring bills and subscriptions on one timeline and shows how they affect a simulated 30-day cash-flow forecast. I worked with my teammates to translate the workflow idea into the website’s design.</p>
+          <div class="links"><a class="button" href="https://github.com/Jas-sre/BillShield">Source code</a></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="credentials section" id="credentials" aria-labelledby="credentials-title"><h2 class="chapter-title" id="credentials-title">Achievements</h2><div class="float-card">
+      
+      <div class="certificate">
+        <p class="eyebrow">Harvard University · 2026</p>
+        <h3 class="certificate-title"><span><b>CS50’s Introduction to</b></span><span><b>Programming with Python</b></span></h3>
+        <img class="credential-image" src="./cs50p-preview.jpg" alt="Jaswant Sreram P.’s CS50P certificate" loading="lazy"><a class="button button-light" href="https://certificates.cs50.io/ebd69ad9-a9d4-43ef-a3be-ea2b2898b2f8.pdf?size=letter" target="_blank" rel="noopener">Verify certificate ↗</a>
+      </div>
+    </div></section>
+
+    <section class="contact section" id="contact" aria-labelledby="contact-title"><h2 class="chapter-title" id="contact-title">Get in touch</h2><div class="float-card">
+      
+      <p class="location-end"><i></i> Chennai, India</p><div class="links"><a href="mailto:jassre2008@gmail.com"><b aria-hidden="true"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg></b>jassre2008@gmail.com</a><a href="https://www.linkedin.com/in/jaswant-sreram-p"><b aria-hidden="true">in</b>LinkedIn</a><a href="https://github.com/Jas-sre"><b aria-hidden="true">&lt;/&gt;</b>GitHub</a></div>
+    </div></section>
+  </main>
+  <footer>Jaswant Sreram P.<a href="#home">Back to top</a></footer>
+</div>
+</body>
+</html>
