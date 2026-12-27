@@ -283,3 +283,88 @@ html{scroll-snap-type:y proximity;scroll-padding:0}
  #js-chrome .art:not(.ready) .fallback{animation:chrome-idle 5.5s ease-in-out infinite alternate}
  @keyframes chrome-idle{from{rotate:y -16deg}to{rotate:y 19deg}}
 }
+
+
+/* Portfolio content refresh: preserve the spatial theme while prioritising readable evidence. */
+#js-chrome .hero-tagline{max-width:36ch;font:500 clamp(19px,2vw,29px)/1.3 system-ui,sans-serif;color:#f9f5e9;margin:0 0 12px}
+#js-chrome .summary{max-width:58ch;color:#dce7df}
+#js-chrome .hero-actions{gap:10px;margin-top:24px}
+#js-chrome .hero-actions .button{margin-top:0}
+#js-chrome .button-light{color:#12211f}
+#js-chrome .site-header nav a{padding:8px 0}
+#js-chrome .section h2.chapter-title{color:#f2e2d0;background-image:none;-webkit-text-stroke:0;letter-spacing:-.055em;text-wrap:balance}
+#js-chrome .spectral-text{--text-rest:#eef1e8}
+#js-chrome .section .eyebrow{line-height:1.55;color:#b9d4c9}
+#js-chrome .section.skills{min-height:65svh}
+#js-chrome .skills-card{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,48px)}
+#js-chrome .skill-group .eyebrow{font-weight:700;letter-spacing:.075em;margin:0 0 16px}
+#js-chrome .skill-group:not(:first-child){border-left:1px solid #b6d4c83d;padding-left:clamp(12px,2.5vw,35px)}
+#js-chrome .skills-note{grid-column:1/-1;border-top:1px solid #b6d4c83d;padding-top:20px;margin:0;color:#d4ded7}
+#js-chrome .tech-list{display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:0 0 18px;padding:0}
+#js-chrome .tech-list li{color:#e3efe7;border:1px solid #90b9a75e;background:#233f3bb0;padding:5px 10px;border-radius:999px;font:500 12px/1.4 ui-monospace,monospace}
+#js-chrome .work .project-visual{height:auto;min-height:0;aspect-ratio:16/10;margin:0;padding:10px;background:#0e1c1e}
+#js-chrome .work .project-visual img{display:block;width:100%;height:100%;max-width:100%;object-fit:contain;border-radius:9px}
+#js-chrome .work .project-copy{display:flex;flex-direction:column;flex:1;min-width:0}
+#js-chrome .work .project-copy .links{margin-top:auto}
+#js-chrome .work .contribution{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:clamp(16px,4vw,48px)}
+#js-chrome .work .contribution-visual{height:auto;aspect-ratio:2/1;display:flex;justify-content:center;align-items:center;gap:clamp(10px,2vw,24px);background:radial-gradient(ellipse at 80% 20%,#415d55,#172827 70%);padding:22px}
+#js-chrome .contribution-visual div:nth-child(2){min-width:0;display:grid;gap:6px}
+#js-chrome .contribution-visual strong{font:500 clamp(20px,3vw,35px)/1.1 Georgia,serif;letter-spacing:-.04em;overflow-wrap:anywhere}
+#js-chrome .contribution-visual span{font:12px/1.4 ui-monospace,monospace;color:#c7ddd0}
+#js-chrome .contribution-visual .pr-state{color:#d9c6fc}
+#js-chrome .pr-symbol{flex:none;width:clamp(45px,7vw,84px);aspect-ratio:1;display:grid;place-items:center;background:#524875;border:1px solid #c6afe7;border-radius:50%;font-size:clamp(23px,5vw,50px);color:#f4ecff}
+#js-chrome .achievement{border-top:1px solid #b6d4c83d;margin-top:30px;padding-top:20px}
+#js-chrome .achievement .eyebrow{margin:0 0 8px}
+#js-chrome .achievement h3{font:500 clamp(20px,3vw,35px)/1.2 Georgia,serif;letter-spacing:-.035em}
+#js-chrome a:focus-visible{outline:3px solid #e7c79f;outline-offset:4px}
+#js-chrome .project:focus-within,#js-chrome .float-card:focus-within{transform:none}
+#js-chrome .project:focus-within .project-copy,#js-chrome .project:focus-within .project-visual{opacity:1!important;transform:none!important}
+
+@media(max-width:750px){
+ html{scroll-snap-type:none;scroll-behavior:auto}
+ #js-chrome .site-header{padding:18px 5vw;gap:8px}
+ #js-chrome nav{gap:clamp(10px,3vw,22px);font-size:13px;flex-wrap:wrap}
+ #js-chrome .hero-runway{height:auto}
+ #js-chrome .hero{position:relative;min-height:100svh;height:auto;align-items:end;padding-top:clamp(200px,40svh,330px);padding-bottom:42px}
+ #js-chrome .hero .content{padding:20px 6vw 36px;opacity:1!important;transform:none!important;will-change:auto}
+ #js-chrome .hero h1{font-size:clamp(52px,14.5vw,91px);margin:12px 0 16px}
+ #js-chrome .hero-tagline{font-size:18px}
+ #js-chrome .hero-actions{margin-top:18px;gap:8px}
+ #js-chrome .hero-actions .button{padding:8px 12px;font-size:13px;min-height:44px}
+ #js-chrome .hero-foot{bottom:10px;opacity:1!important}
+ #js-chrome .art:not(.ready) .fallback{top:12%;right:16%;font-size:clamp(145px,47vw,265px);opacity:1!important}
+ #js-chrome .section:not(.work),#js-chrome .section.work{gap:20px;padding:42px 5vw;min-height:0;scroll-snap-align:none}
+ #js-chrome .section h2.chapter-title{font-size:clamp(34px,8.8vw,54px);text-align:left;opacity:1!important;transform:none!important;will-change:auto}
+ #js-chrome .about{margin-top:0}
+ #js-chrome .about .float-card,#js-chrome .academics .float-card,#js-chrome .contact .float-card{min-height:0}
+ #js-chrome .float-card{padding:20px;transform:none!important;border-radius:20px}
+ #js-chrome .about-copy p:not(.eyebrow){font-size:16px}
+ #js-chrome .about-art{width:min(54vw,200px)}
+ #js-chrome .section.work{grid-template-columns:1fr}
+ #js-chrome .work .project{padding:16px;gap:14px}
+ #js-chrome .work .project-copy,#js-chrome .work .project-visual{opacity:1!important;transform:none!important;will-change:auto}
+ #js-chrome .work .contribution{display:flex;flex-direction:column;align-items:stretch}
+ #js-chrome .work .contribution-visual{aspect-ratio:2/1;padding:16px}
+ #js-chrome .skills-card{grid-template-columns:1fr}
+ #js-chrome .skill-group:not(:first-child){border-left:none;padding-left:0;border-top:1px solid #b6d4c83d;padding-top:16px}
+ #js-chrome .skill-group .eyebrow{margin-bottom:10px}
+ #js-chrome .education li{flex-direction:column;gap:8px}
+ #js-chrome .journey-line,#js-chrome .cursor-ripple{display:none}
+ #js-chrome .contact .links{flex-direction:column;align-items:center}
+ #js-chrome .contact .links a{overflow-wrap:anywhere;max-width:100%}
+}
+@media(max-width:380px){
+ #js-chrome .site-header nav{gap:10px}
+ #js-chrome .site-header .logotype{font-size:30px}
+ #js-chrome .hero h1{font-size:clamp(46px,14vw,58px)}
+ #js-chrome .hero-actions .button{padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #js-chrome .hero .content,#js-chrome .project-copy,#js-chrome .project-visual,#js-chrome .section h2{transform:none!important;opacity:1!important}
+ #js-chrome .float-card{transform:none}
+ #js-chrome .art .fallback{animation:none}
+}
+
+#js-chrome .art.lightweight{position:absolute;height:100svh;bottom:auto}
+#js-chrome .art.lightweight .monogram{display:none}
+#js-chrome .art.lightweight .fallback{display:block;animation:none;transition:none}
