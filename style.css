@@ -303,6 +303,7 @@ html{scroll-snap-type:y proximity;scroll-padding:0}
 #js-chrome .tech-list{display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:0 0 18px;padding:0}
 #js-chrome .tech-list li{color:#e3efe7;border:1px solid #90b9a75e;background:#233f3bb0;padding:5px 10px;border-radius:999px;font:500 12px/1.4 ui-monospace,monospace}
 #js-chrome .work .project-visual{height:auto;min-height:0;aspect-ratio:16/10;margin:0;padding:10px;background:#0e1c1e}
+#js-chrome .work .project:nth-of-type(even) .project-visual{order:0}
 #js-chrome .work .project-visual img{display:block;width:100%;height:100%;max-width:100%;object-fit:contain;border-radius:9px}
 #js-chrome .work .project-copy{display:flex;flex-direction:column;flex:1;min-width:0}
 #js-chrome .work .project-copy .links{margin-top:auto}
