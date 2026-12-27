@@ -2,8 +2,13 @@
 const lens = document.querySelector('.lens');
 const ctx = lens.getContext('2d');
 const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+const smallScreen=matchMedia('(max-width: 750px), (pointer: coarse)');
+const simpleMotion=()=>quiet.matches||smallScreen.matches||
+  Boolean(navigator.connection?.saveData)||
+  (navigator.deviceMemory!=null&&navigator.deviceMemory<=4)||
+  (navigator.hardwareConcurrency!=null&&navigator.hardwareConcurrency<=2);
 const tau = 2 * Math.PI;
-const loops = 108, sides = 16;
+const loops = simpleMotion()?64:88, sides = simpleMotion()?10:12;
 const vertices = [];
 for (let i = 0; i < loops; i++) {
   const a = i * tau / loops;
@@ -18,7 +23,7 @@ let targetX = 0, targetY = 0, yaw = 0, pitch = 0, active = false, frame = 0;
 let previousPointer=null;
 const aboutPanel=lens.closest('.float-card');
 aboutPanel.addEventListener('pointermove',e=>{
-  if(quiet.matches)return;
+  if(simpleMotion()||e.pointerType!=='mouse')return;
   if(previousPointer){
     targetX+=(e.clientX-previousPointer.x)*.009;
     targetY+=(e.clientY-previousPointer.y)*.008;
@@ -26,14 +31,22 @@ aboutPanel.addEventListener('pointermove',e=>{
   previousPointer={x:e.clientX,y:e.clientY};
 });
 aboutPanel.addEventListener('pointerleave',()=>{previousPointer=null});
+let lastPaint=0;
 function paint(time) {
   frame=0;
-  const size=Math.min(800,Math.ceil(lens.clientWidth*Math.min(devicePixelRatio,1.5)));
+  if(document.hidden||!active)return;
+  if(!simpleMotion()&&lastPaint&&time-lastPaint<48){
+    frame=requestAnimationFrame(paint);
+    return;
+  }
+  lastPaint=time;
+  const size=Math.min(simpleMotion()?420:620,Math.ceil(lens.clientWidth*Math.min(devicePixelRatio||1,1.25)));
   if (!size || !ctx) return;
   if(lens.width!==size){lens.width=size;lens.height=size}
   ctx.clearRect(0,0,size,size);
-  yaw+=(targetX-yaw)*.07; pitch+=(targetY-pitch)*.07;
-  const t=quiet.matches?0:time*.00016;
+  yaw=simpleMotion()?0:yaw+(targetX-yaw)*.07;
+  pitch=simpleMotion()?0:pitch+(targetY-pitch)*.07;
+  const t=simpleMotion()?0:time*.00016;
   const ax=.16+Math.sin(t)*.16+pitch, ay=-.16+Math.sin(t*.85)*.26+yaw;
   const projected=vertices.map(([x,y,z])=>{
     const h=y*Math.cos(ax)-z*Math.sin(ax), d=y*Math.sin(ax)+z*Math.cos(ax);
@@ -56,18 +69,20 @@ function paint(time) {
     q.forEach(([x,y,z],i)=>{const scale=size*.32/(1-z*.10);ctx[i?'lineTo':'moveTo'](size*.5+x*scale,size*.5+y*scale)});
     ctx.closePath();ctx.fill();ctx.stroke();
   }
-  if(active&&!quiet.matches)frame=requestAnimationFrame(paint);
+  if(active&&!simpleMotion()&&!document.hidden)frame=requestAnimationFrame(paint);
 }
-function restart(){cancelAnimationFrame(frame);if(active)frame=requestAnimationFrame(paint)}
+function restart(){cancelAnimationFrame(frame);frame=0;lastPaint=0;if(active&&!document.hidden)frame=requestAnimationFrame(paint)}
 new IntersectionObserver(([e])=>{active=e.isIntersecting;restart()}).observe(lens);
-new ResizeObserver(restart).observe(lens);quiet.addEventListener('change',restart);
+new ResizeObserver(restart).observe(lens);quiet.addEventListener('change',restart);smallScreen.addEventListener('change',restart);document.addEventListener('visibilitychange',restart);
 
 const routePath=document.querySelector('.journey-line path');
 const routeSvg=routePath.ownerSVGElement;
 const titles=[...document.querySelectorAll('.chapter-title')];
 const routes=[];
-let fadeTimer;
+let fadeTimer,routeFrame=0;
 function drawRoute(){
+  routeFrame=0;
+  if(simpleMotion()) {routeSvg.classList.remove('moving');return;}
   const focus=scrollY+innerHeight*.65;
   for(const {path,start,end} of routes){
     const p=Math.max(0,Math.min(1,(focus-start)/(end-start)));
@@ -75,12 +90,14 @@ function drawRoute(){
   }
 }
 addEventListener('scroll',()=>{
-  drawRoute();
+  if(simpleMotion())return;
+  if(!routeFrame)routeFrame=requestAnimationFrame(drawRoute);
   routeSvg.classList.add('moving');
   clearTimeout(fadeTimer);
   fadeTimer=setTimeout(()=>routeSvg.classList.remove('moving'),180);
 },{passive:true});
 function layoutRoute(){
+  if(simpleMotion()){routeSvg.classList.remove('moving');return;}
   const box=routeSvg.getBoundingClientRect();
   const points=titles.map(title=>{
     const range=document.createRange();range.selectNodeContents(title);
@@ -106,11 +123,17 @@ function layoutRoute(){
 }
 new ResizeObserver(layoutRoute).observe(document.querySelector('main'));
 document.fonts.ready.then(layoutRoute);
+quiet.addEventListener('change',layoutRoute);smallScreen.addEventListener('change',layoutRoute);
 layoutRoute();
 
 const panels=[...document.querySelectorAll('.float-card')];
 function positionPanels(){
   for(const panel of panels){
+    if(simpleMotion()){
+      panel.style.setProperty('--panel-scale',1);
+      panel.style.setProperty('--panel-angle','0deg');
+      continue;
+    }
     const r=panel.getBoundingClientRect();
     const offset=Math.max(-1,Math.min(1,(r.top+r.height/2-innerHeight/2)/innerHeight));
     panel.style.setProperty('--panel-scale',quiet.matches?1:1-.16*offset*offset);
@@ -119,6 +142,7 @@ function positionPanels(){
 }
 for(const panel of panels){
   panel.addEventListener('pointermove',e=>{
+    if(simpleMotion()||e.pointerType!=='mouse')return;
     const r=panel.getBoundingClientRect();
     panel.style.setProperty('--spot-x',(e.clientX-r.left)+'px');
     panel.style.setProperty('--spot-y',(e.clientY-r.top)+'px');
@@ -126,8 +150,8 @@ for(const panel of panels){
 }
 let panelFrame=0;
 function queuePanels(){if(!panelFrame)panelFrame=requestAnimationFrame(()=>{panelFrame=0;positionPanels()})}
-addEventListener('scroll',queuePanels,{passive:true});addEventListener('resize',queuePanels);
-quiet.addEventListener('change',queuePanels);positionPanels();
+addEventListener('scroll',()=>{if(!simpleMotion())queuePanels()},{passive:true});addEventListener('resize',queuePanels);
+quiet.addEventListener('change',queuePanels);smallScreen.addEventListener('change',queuePanels);positionPanels();
 
 for(const title of titles){
   const clear=()=>{
@@ -135,7 +159,7 @@ for(const title of titles){
     title.style.removeProperty('--shine-y');
   };
   title.addEventListener('pointermove',e=>{
-    if(quiet.matches||e.pointerType==='touch')return;
+    if(simpleMotion()||e.pointerType!=='mouse')return;
     const r=title.getBoundingClientRect();
     title.style.setProperty('--shine-x',(e.clientX-r.left)+'px');
     title.style.setProperty('--shine-y',(e.clientY-r.top)+'px');
