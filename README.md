@@ -15,7 +15,7 @@ My name is Jaswant Sreram P. I’m a first-year Computer Science and Engineering
 | Project | My contribution | What it does |
 | --- | --- | --- |
 | Smart PDF Analyser | Solo project | Searches uploaded PDFs, extracts key terms using TF-IDF, and ranks relevant passages using BM25. [Try the app](https://smart-pdf-analyser.streamlit.app/) · [Source code](https://github.com/Jas-sre/smart-pdf-analyser) |
-| BillShield | Designed the website from the workflow idea with my teammates | Places recurring bills and subscriptions on a timeline to show their effect on a simulated 30-day cash-flow forecast. [Source code](https://github.com/Jas-sre/BillShield) |
+| BillShield | Designed the website from the workflow idea with my teammates | Places recurring bills and subscriptions on a timeline to show their effect on a simulated 30-day cash-flow forecast. [Try the app](https://jas-sre.github.io/BillShield/) · [Source code](https://github.com/Jas-sre/BillShield) |
 
 ## Technology
 
