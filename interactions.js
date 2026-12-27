@@ -1,3 +1,10 @@
+// Share one motion policy across the independent page effects.
+const portfolioReduced=matchMedia('(prefers-reduced-motion: reduce)');
+const portfolioCompact=matchMedia('(max-width: 750px), (pointer: coarse)');
+const portfolioStill=()=>portfolioReduced.matches||portfolioCompact.matches||
+  Boolean(navigator.connection?.saveData)||
+  (navigator.deviceMemory!=null&&navigator.deviceMemory<=4)||
+  (navigator.hardwareConcurrency!=null&&navigator.hardwareConcurrency<=2);
 
 (() => {
   const root=document.getElementById('js-chrome');
@@ -5,7 +12,7 @@
   const fallback=root.querySelector('.fallback');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   hero.addEventListener('pointermove',event=>{
-    if(reduced.matches||event.pointerType!=='mouse')return;
+    if(portfolioStill()||event.pointerType!=='mouse')return;
     const r=hero.getBoundingClientRect();
     fallback.style.setProperty('--yaw',(-15+28*((event.clientX-r.left)/r.width-.5))+'deg');
     fallback.style.setProperty('--pitch',(10-20*((event.clientY-r.top)/r.height-.5))+'deg');
@@ -47,15 +54,20 @@
       if(continents.some(poly=>onLand(longitude,latitude,poly)))dots.push(point(latitude,longitude));
     }
   }
-  let frame=0,visible=true,hover=0,targetHover=0,pointer=0,targetPointer=0,phase=0,lastTime=null;
+  let frame=0,visible=true,hover=0,targetHover=0,pointer=0,targetPointer=0,phase=0,lastTime=null,lastPaint=0;
   function draw(now){
     frame=0;
+    if(document.hidden||!visible)return;
+    if(!portfolioStill()&&lastPaint&&now-lastPaint<48){
+      frame=requestAnimationFrame(draw);return;
+    }
+    lastPaint=now;
     const interval=lastTime===null?0:Math.min((now-lastTime)/1000,.05);
     lastTime=now;
     hover+=(targetHover-hover)*Math.min(1,interval*6);
     pointer+=(targetPointer-pointer)*Math.min(1,interval*5);
-    if(!reduced.matches)phase+=interval*(1-hover*.78);
-    const clock=reduced.matches?0:now/1000;
+    if(!portfolioStill())phase+=interval*(1-hover*.78);
+    const clock=portfolioStill()?0:now/1000;
     const angle=(-80.27+29*Math.sin(phase*.32)+pointer*21)*radians;
     const c=Math.cos(angle),s=Math.sin(angle);
     const project=([x,y,z])=>[74+58*(x*c+z*s),74-58*y,z*c-x*s];
@@ -81,15 +93,15 @@
       ctx.strokeStyle='rgba(192,251,214,.56)';ctx.lineWidth=1.15;ctx.stroke();
     }
     const [x,y]=project(chennai);
-    const pulse=reduced.matches?.3:(clock*.63)%1;
+    const pulse=portfolioStill()?.3:(clock*.63)%1;
     ctx.beginPath();ctx.arc(x,y,4+pulse*10,0,Math.PI*2);
     ctx.strokeStyle='rgba(213,255,188,'+(.85*(1-pulse))+')';ctx.stroke();
     ctx.beginPath();ctx.arc(x,y,3.2,0,Math.PI*2);ctx.fillStyle='#d4ffbb';ctx.fill();
-    if(visible&&!reduced.matches)frame=requestAnimationFrame(draw);
+    if(visible&&!portfolioStill()&&!document.hidden)frame=requestAnimationFrame(draw);
   }
   const hero=canvas.closest('.hero');
   hero.addEventListener('pointermove',event=>{
-    if(reduced.matches||event.pointerType!=='mouse')return;
+    if(portfolioStill()||event.pointerType!=='mouse')return;
     const rect=canvas.getBoundingClientRect();
     const x=event.clientX-(rect.left+rect.width/2);
     const y=event.clientY-(rect.top+rect.height/2);
@@ -103,11 +115,15 @@
     frame=0;
     if(visible)draw(performance.now());
   }).observe(canvas);
-  reduced.addEventListener('change',()=>{
+  const restart=()=>{
     if(frame)cancelAnimationFrame(frame);
-    frame=0;
-    if(visible)draw(performance.now());
-  });
+    frame=0;lastPaint=0;lastTime=null;
+    if(portfolioStill()){hover=targetHover=pointer=targetPointer=phase=0;}
+    if(visible&&!document.hidden)draw(performance.now());
+  };
+  reduced.addEventListener('change',restart);
+  portfolioCompact.addEventListener('change',restart);
+  document.addEventListener('visibilitychange',restart);
   draw(performance.now());
 })();
 
@@ -118,7 +134,7 @@
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) {
-        if (!motion.matches) certificate.classList.add('reveal');
+        if (!portfolioStill()) certificate.classList.add('reveal');
         observer.disconnect();
       }
     }, {threshold:.35});
@@ -130,16 +146,17 @@
     for (const visual of visuals) {
       const rect = visual.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > innerHeight) continue;
-      const tilt = motion.matches ? 0 : (1 - (rect.top + rect.height / 2) / innerHeight * 2) * 12;
+      const tilt = portfolioStill() ? 0 : (1 - (rect.top + rect.height / 2) / innerHeight * 2) * 12;
       visual.style.setProperty('--scroll-tilt', tilt + 'deg');
     }
   }
   function queue() {
     if (!frame) frame = requestAnimationFrame(update);
   }
-  window.addEventListener('scroll', queue, {passive:true});
+  window.addEventListener('scroll',()=>{if(!portfolioStill())queue()},{passive:true});
   window.addEventListener('resize', queue);
   motion.addEventListener('change', queue);
+  portfolioCompact.addEventListener('change',queue);
   queue();
 })();
 
@@ -154,32 +171,35 @@
   let pending = false;
   function render() {
     pending = false;
-    const p = reduced.matches ? 0 : clamp(-runway.getBoundingClientRect().top / Math.max(1,runway.offsetHeight-hero.offsetHeight));
+    const gap=runway.offsetHeight-hero.offsetHeight;
+    const p = portfolioStill()||gap<=1 ? 0 : clamp(-runway.getBoundingClientRect().top / gap);
     content.style.opacity = 1-clamp(p*1.35);
     document.querySelector(".hero-foot").style.opacity=1-p;
     document.querySelector(".fallback").style.opacity=1-p;
     content.style.transform = 'translateY('+(-p*100)+'px)';
     for (const project of projects) {
       const rect = project.getBoundingClientRect();
-      const entry = reduced.matches ? 1 : clamp((innerHeight-rect.top)/(innerHeight*.8));
-      const exit = reduced.matches ? 0 : clamp(-rect.top/(rect.height*.8));
+      const entry = portfolioStill() ? 1 : clamp((innerHeight-rect.top)/(innerHeight*.8));
+      const exit = portfolioStill() ? 0 : clamp(-rect.top/(rect.height*.8));
       const visual = project.querySelector('.project-visual');
       const copy = project.querySelector('.project-copy');
+      if(!visual||!copy)continue;
       visual.style.transform = 'perspective(1200px) translateZ('+(-230*(1-entry)-exit*130)+'px) rotateY('+((1-entry)*24-exit*13)+'deg) scale('+(1-.1*(1-entry))+')';
       copy.style.transform = 'translateY('+((1-entry)*80-exit*35)+'px)';
       copy.style.opacity = .25+.75*entry;
     }
     for (const heading of headings) {
       const rect=heading.getBoundingClientRect();
-      const entry=reduced.matches?1:clamp((innerHeight-rect.top)/(innerHeight*.3));
+      const entry=portfolioStill()?1:clamp((innerHeight-rect.top)/(innerHeight*.3));
       heading.style.transform='translateY('+((1-entry)*35)+'px)';
       heading.style.opacity=.15+.85*entry;
     }
   }
   function queue(){if(!pending){pending=true;requestAnimationFrame(render);}}
-  addEventListener('scroll',queue,{passive:true});
+  addEventListener('scroll',()=>{if(!portfolioStill())queue()},{passive:true});
   addEventListener('resize',queue);
   reduced.addEventListener('change',queue);
+  portfolioCompact.addEventListener('change',queue);
   render();
 })();
 
@@ -204,21 +224,28 @@
   if(!context)return;
   const text=[...root.querySelectorAll('h1, h2, h3, p, nav a, .links a:not(.button), .education span, .place span, footer a, .logotype, .project-object span, .project-object code')];
   for(const button of root.querySelectorAll('.button')){
+    if(button.children.length)continue; // Preserve any authored icons and nested labels.
     const label=document.createElement('span');
     label.textContent=button.textContent;
     button.replaceChildren(label);
     label.classList.add('button-label');
     text.push(label);
   }
-  text.forEach(element=>element.classList.add('spectral-text'));
+  // Avoid forcing transparent clipped text in the lightweight view.
+  function syncSpectral(){
+    text.forEach(element=>element.classList.toggle('spectral-text',!portfolioStill()));
+  }
+  syncSpectral();portfolioReduced.addEventListener('change',syncSpectral);
+  portfolioCompact.addEventListener('change',syncSpectral);
   // One short curved wake, measured in screen pixels and fading after release.
   const points=[];
   let frame=0;
   function resize(){
-    canvas.width=innerWidth;canvas.height=innerHeight;points.length=0;
+    canvas.width=portfolioStill()?1:innerWidth;canvas.height=portfolioStill()?1:innerHeight;points.length=0;
   }
   function draw(now){
     frame=0;context.clearRect(0,0,canvas.width,canvas.height);
+    if(portfolioStill()||document.hidden){points.length=0;return;}
     while(points.length && now-points[0].time>450)points.shift();
     if(points.length<2)return;
     for(const side of [-1,1]){
@@ -237,7 +264,7 @@
     context.globalAlpha=1;frame=requestAnimationFrame(draw);
   }
   addEventListener('pointermove',e=>{
-    if(reduced.matches||e.pointerType==='touch')return;
+    if(portfolioStill()||e.pointerType!=='mouse')return;
     const last=points.at(-1),now=performance.now();
     if(last&&Math.hypot(last.x-e.clientX,last.y-e.clientY)>85)points.length=0;
     points.push({x:e.clientX,y:e.clientY,time:now});
@@ -250,4 +277,5 @@
     if(!frame)frame=requestAnimationFrame(draw);
   },{passive:true});
   resize();addEventListener('resize',resize);
+  reduced.addEventListener('change',resize);portfolioCompact.addEventListener('change',resize);
 })();
