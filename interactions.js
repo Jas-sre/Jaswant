@@ -237,45 +237,86 @@ const portfolioStill=()=>portfolioReduced.matches||portfolioCompact.matches||
   }
   syncSpectral();portfolioReduced.addEventListener('change',syncSpectral);
   portfolioCompact.addEventListener('change',syncSpectral);
-  // One short curved wake, measured in screen pixels and fading after release.
+  // A continuous, distance-bounded wake. Interpolating pointer samples avoids
+  // gaps or sudden resets when a mouse traverses most of the screen at once.
   const points=[];
-  let frame=0;
+  const trailLength=480, sampleStep=9, maxPoints=74, life=950;
+  let frame=0,lastDraw=0;
+  function clearTrail(){
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;lastDraw=0;points.length=0;
+    context.clearRect(0,0,canvas.width,canvas.height);
+  }
   function resize(){
-    canvas.width=portfolioStill()?1:innerWidth;canvas.height=portfolioStill()?1:innerHeight;points.length=0;
+    clearTrail();
+    canvas.width=portfolioStill()?1:innerWidth;canvas.height=portfolioStill()?1:innerHeight;
+  }
+  function appendPoint(x,y,now){
+    const last=points.at(-1);
+    if(!last||now-last.time>life){
+      points.length=0;points.push({x,y,time:now});return;
+    }
+    const dx=x-last.x,dy=y-last.y,distance=Math.hypot(dx,dy);
+    if(distance<2)return;
+    // For extreme jumps only bridge the newest visible span; never drop the
+    // complete trail. Even a single fast event creates a continuous curve.
+    const span=Math.min(distance,trailLength);
+    const steps=Math.max(1,Math.ceil(span/sampleStep));
+    if(distance>trailLength)points.length=0;
+    for(let i=0;i<=steps;i++){
+      const t=1-(span/distance)*(1-i/steps);
+      if(i===0&&distance<=trailLength)continue;
+      points.push({x:last.x+dx*t,y:last.y+dy*t,time:now});
+    }
+    let length=0;
+    for(let i=points.length-1;i>0;i--){
+      length+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+      if(length>trailLength){points.splice(0,i);break;}
+    }
+    if(points.length>maxPoints)points.splice(0,points.length-maxPoints);
   }
   function draw(now){
-    frame=0;context.clearRect(0,0,canvas.width,canvas.height);
-    if(portfolioStill()||document.hidden){points.length=0;return;}
-    while(points.length && now-points[0].time>450)points.shift();
-    if(points.length<2)return;
+    frame=0;
+    if(portfolioStill()||document.hidden){clearTrail();return;}
+    if(lastDraw&&now-lastDraw<24){frame=requestAnimationFrame(draw);return;}
+    lastDraw=now;
+    context.clearRect(0,0,canvas.width,canvas.height);
+    while(points.length&&now-points[0].time>life)points.shift();
+    if(points.length<2){points.length=0;lastDraw=0;return;}
+    const age=now-points.at(-1).time;
+    const alpha=Math.pow(Math.max(0,1-age/life),1.25);
+    context.lineCap='round';context.lineJoin='round';
     for(const side of [-1,1]){
+      const color=side<0?'#91eceb':'#ffc183';
       context.beginPath();
-      for(let i=1;i<points.length;i++){
-        const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;
-        const length=Math.hypot(dx,dy)||1,t=i/points.length;
-        const width=side*Math.sin(t*Math.PI)*(8+3*Math.sin(now*.009+t*4));
-        const x=b.x-dy/length*width,y=b.y+dx/length*width;
-        if(i===1)context.moveTo(x,y);else context.quadraticCurveTo(a.x,a.y,(a.x+x)/2,(a.y+y)/2);
+      const edge=points.map((p,i)=>{
+        const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];
+        const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)||1;
+        const t=i/(points.length-1);
+        const width=side*Math.pow(Math.sin(t*Math.PI),.75)*(13+4*Math.sin(now*.006+t*5));
+        return {x:p.x-dy/length*width,y:p.y+dx/length*width};
+      });
+      context.moveTo(edge[0].x,edge[0].y);
+      for(let i=1;i<edge.length-1;i++){
+        const p=edge[i],n=edge[i+1];
+        context.quadraticCurveTo(p.x,p.y,(p.x+n.x)/2,(p.y+n.y)/2);
       }
-      context.strokeStyle=side<0?'#79cccd':'#d9a276';
-      context.globalAlpha=.7*Math.max(0,1-(now-points.at(-1).time)/450);
-      context.lineWidth=2.3;context.shadowBlur=5;context.shadowColor=context.strokeStyle;context.stroke();
+      const head=edge.at(-1);
+      context.lineTo(head.x,head.y);
+      context.strokeStyle=color;context.shadowColor=color;context.shadowBlur=10;
+      context.globalAlpha=.22*alpha;context.lineWidth=9;context.stroke();
+      context.globalAlpha=.80*alpha;context.lineWidth=3.6;context.stroke();
     }
-    context.globalAlpha=1;frame=requestAnimationFrame(draw);
+    context.shadowBlur=0;context.globalAlpha=1;frame=requestAnimationFrame(draw);
   }
   addEventListener('pointermove',e=>{
     if(portfolioStill()||e.pointerType!=='mouse')return;
-    const last=points.at(-1),now=performance.now();
-    if(last&&Math.hypot(last.x-e.clientX,last.y-e.clientY)>85)points.length=0;
-    points.push({x:e.clientX,y:e.clientY,time:now});
-    let distance=0;
-    for(let i=points.length-1;i>0;i--){
-      distance+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
-      if(distance>106){points.splice(0,i);break}
-    }
-    if(points.length>50)points.shift();
-    if(!frame)frame=requestAnimationFrame(draw);
+    const now=performance.now(),samples=e.getCoalescedEvents?.()||[];
+    for(const p of samples)appendPoint(p.clientX,p.clientY,now);
+    appendPoint(e.clientX,e.clientY,now);
+    if(points.length>=2&&!frame)frame=requestAnimationFrame(draw);
   },{passive:true});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTrail()});
   resize();addEventListener('resize',resize);
   reduced.addEventListener('change',resize);portfolioCompact.addEventListener('change',resize);
 })();
