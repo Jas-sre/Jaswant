@@ -1,14 +1,25 @@
 
-import * as THREE from './vendor/three.module.js';
-import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+// Only load the 3D engine on devices where the animated experience makes sense.
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const compact=matchMedia('(max-width: 750px), (pointer: coarse)');
+const constrained=Boolean(navigator.connection?.saveData) ||
+  (navigator.deviceMemory != null && navigator.deviceMemory <= 4) ||
+  (navigator.hardwareConcurrency != null && navigator.hardwareConcurrency <= 2);
 const root=document.getElementById('js-chrome');
 const hero=root.querySelector('.hero');
 const art=root.querySelector('.art');
 const canvas=art.querySelector('.monogram');
 const runway=root.querySelector('.hero-runway');
 try {
+  if (reduced.matches || compact.matches || constrained) {
+    // The styled HTML monogram is the intentional lightweight fallback.
+    art.classList.add('lightweight');
+  } else {
+  const [THREE, {RoomEnvironment}]=await Promise.all([
+    import('./vendor/three.module.js'), import('./vendor/RoomEnvironment.js')
+  ]);
   const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.7));
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.25;
   const scene=new THREE.Scene();
@@ -66,7 +77,6 @@ try {
   geometry.setAttribute('position',new THREE.BufferAttribute(points,3));
   const particles=new THREE.Points(geometry,new THREE.PointsMaterial({color:0xc1e2d3,size:.023,transparent:true,opacity:.58}));
   scene.add(particles);
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const anchors = [
     [0,0,7], [-.7,.05,5], [-3.3,.45,2.2], [-3.5,.6,-2.5],
     [.75,-.35,-17], [-.85,.25,-28], [.9,.15,-38],
@@ -84,18 +94,37 @@ try {
   scene.add(new THREE.Points(field,new THREE.PointsMaterial({color:0x9be5d4,size:.032,opacity:.55,transparent:true})));
   const haze = new THREE.FogExp2(0x142122,.055);
   const gaze = new THREE.Vector3();
-  let x=0,y=0,frame=0,lastScroll=scrollY,velocity=0;
+  let x=0,y=0,frame=0,timer=0,lastScroll=scrollY,velocity=0;
+  let heroRange=1,remaining=1,scrollTarget=0,contextLost=false;
+  function measure(){
+    heroRange=Math.max(1,runway.offsetHeight-hero.offsetHeight);
+    remaining=Math.max(1,document.documentElement.scrollHeight-innerHeight-heroRange);
+    readScroll();
+  }
+  function readScroll(){
+    const offset=Math.max(0,scrollY);
+    scrollTarget=clamp(offset/heroRange)*.095+clamp(Math.max(0,offset-heroRange)/remaining)*.815;
+  }
+  const limited=()=>contextLost||reduced.matches||compact.matches||constrained;
+  function stop(){
+    if(frame)cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    frame=timer=0;
+  }
+  function queue(delay=0){
+    if(document.hidden||limited()||frame||timer)return;
+    // Avoid waking the compositor 60+ times a second, even on high refresh displays.
+    timer=setTimeout(()=>{timer=0;frame=requestAnimationFrame(draw)},delay);
+  }
   let progress=0, previousTime=0, pointerX=0, pointerY=0;
   const clamp=value=>Math.max(0,Math.min(1,value));
   function draw(now){
     frame=0;
-    const still=reduced.matches;
-    const time=still?0:now/1000;
-    const heroProgress=clamp(-runway.getBoundingClientRect().top / Math.max(1,runway.offsetHeight-hero.offsetHeight));
-    const afterHero=Math.max(0,scrollY-(runway.offsetHeight-hero.offsetHeight));
-    const remaining=Math.max(1,document.documentElement.scrollHeight-innerHeight-(runway.offsetHeight-hero.offsetHeight));
-    const target=still?0:heroProgress*.095+clamp(afterHero/remaining)*.815;
-    const delta = previousTime ? Math.min((now-previousTime)/1000,.05) : 1/60;
+    if(document.hidden||limited())return;
+    const still=false;
+    const time=now/1000;
+    const target=scrollTarget;
+    const delta = previousTime ? Math.min((now-previousTime)/1000,.12) : 1/60;
     previousTime=now;
     const damp=THREE.MathUtils.damp;
     const returning=target<progress;
@@ -126,7 +155,11 @@ try {
     scene.fog = haze;
     renderer.render(scene,camera);
     art.classList.add('ready');
-    if(!still)frame=requestAnimationFrame(draw);
+    const moving=Math.abs(progress-target)>.001 || Math.abs(velocity)>.01 ||
+      Math.abs(pointerX-x)>.01 || Math.abs(pointerY-y)>.01;
+    // Let the monogram breathe on the landing page; stop the expensive loop
+    // once it is offscreen and the scroll-driven camera has settled.
+    if(scrollTarget<.27||moving)queue(scrollTarget<.27?36:22);
   }
   function resize(){
     const {width,height}=art.getBoundingClientRect();
@@ -134,18 +167,42 @@ try {
     camera.aspect=width/height;
     camera.updateProjectionMatrix();
     renderer.setSize(width,height,false);
-    if(frame)cancelAnimationFrame(frame);
-    draw(performance.now());
+    measure();
+    stop();
+    queue();
   }
   new ResizeObserver(resize).observe(art);
+  new ResizeObserver(()=>{measure();queue()}).observe(root);
+  addEventListener('scroll',()=>{readScroll();queue()},{passive:true});
   root.addEventListener('pointermove',event=>{
-    if(reduced.matches||event.pointerType!=='mouse')return;
+    if(limited()||event.pointerType!=='mouse')return;
     x=event.clientX/innerWidth-.5;
     y=event.clientY/innerHeight-.5;
+    queue();
   });
-  root.addEventListener('pointerleave',()=>{x=0;y=0;});
-  reduced.addEventListener('change',resize);
+  root.addEventListener('pointerleave',()=>{x=0;y=0;queue()});
+  const preference=()=>{
+    stop();
+    art.classList.toggle('lightweight',limited());
+    if(limited()) art.classList.remove('ready');
+    else {previousTime=0;resize();}
+  };
+  reduced.addEventListener('change',preference);
+  compact.addEventListener('change',preference);
+  document.addEventListener('visibilitychange',()=>{
+    stop();
+    if(!document.hidden){previousTime=0;measure();queue();}
+  });
+  canvas.addEventListener('webglcontextlost',event=>{
+    event.preventDefault();
+    contextLost=true;
+    stop();
+    art.classList.add('lightweight');
+    art.classList.remove('ready');
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;preference();});
   resize();
+  }
 }catch(error){
   console.debug('Chrome monogram uses the styled fallback',error);
 }
