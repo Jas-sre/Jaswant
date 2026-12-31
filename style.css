@@ -369,3 +369,21 @@ html{scroll-snap-type:y proximity;scroll-padding:0}
 #js-chrome .art.lightweight{position:absolute;height:100svh;bottom:auto}
 #js-chrome .art.lightweight .monogram{display:none}
 #js-chrome .art.lightweight .fallback{display:block;animation:none;transition:none}
+
+/* A magnetic halo emphasizes links without hiding the real mouse or intercepting clicks. */
+.magnetic-cursor {
+  position:fixed; top:0; left:0; z-index:10000;
+  width:34px; height:34px; border-radius:50%;
+  border:1px solid #b9f5df; background:rgba(165,236,219,.045);
+  box-shadow:0 0 12px rgba(144,225,216,.30),inset 0 0 6px rgba(144,225,216,.12);
+  pointer-events:none; opacity:0; box-sizing:border-box;
+  transition:opacity 120ms ease,border-color 180ms ease,background 180ms ease,box-shadow 180ms ease;
+}
+.magnetic-cursor.is-visible {opacity:1}
+.magnetic-cursor.is-magnetized {
+  border-color:#ffc183; background:rgba(255,193,131,.055);
+  box-shadow:0 0 18px rgba(255,193,131,.32),inset 0 0 8px rgba(255,193,131,.13);
+}
+@media(max-width:750px),(pointer:coarse),(prefers-reduced-motion:reduce),(any-hover:none) {
+  .magnetic-cursor {display:none!important}
+}

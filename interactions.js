@@ -320,3 +320,100 @@ const portfolioStill=()=>portfolioReduced.matches||portfolioCompact.matches||
   resize();addEventListener('resize',resize);
   reduced.addEventListener('change',resize);portfolioCompact.addEventListener('change',resize);
 })();
+
+// Magnetic halo: decorative only; the real pointer and hit targets never move.
+(() => {
+  const root = document.querySelector('#js-chrome');
+  if (!root) return;
+  const fine = matchMedia('(any-hover: hover) and (any-pointer: fine)');
+  const targets = [...root.querySelectorAll('a[href]:not(.skip), button:not([disabled])')];
+  const halo = document.createElement('div');
+  halo.className = 'magnetic-cursor';
+  halo.setAttribute('aria-hidden', 'true');
+  document.body.append(halo);
+
+  const enabled = () => fine.matches && !portfolioStill() && !document.hidden;
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  let x = 0, y = 0, active = false, pressed = false, frame = 0, last = 0;
+  let current = {x:0, y:0, w:34, h:34, radius:17};
+  let goal = {...current};
+  function hit(element) {
+    return element?.closest('a[href]:not(.skip), button:not([disabled])');
+  }
+  function findTarget() {
+    const direct = hit(document.elementFromPoint(x, y));
+    if (direct && targets.includes(direct)) return direct.getBoundingClientRect();
+    let best = null, distance = 20;
+    for (const target of targets) {
+      const r = target.getBoundingClientRect();
+      if (!r.width || !r.height || r.bottom < 0 || r.top > innerHeight ||
+          r.right < 0 || r.left > innerWidth) continue;
+      const dx = x - clamp(x, r.left, r.right);
+      const dy = y - clamp(y, r.top, r.bottom);
+      const d = Math.hypot(dx, dy);
+      if (d >= distance) continue;
+      // Ignore covered/off-screen elements and sticky content underneath other sections.
+      const cx = clamp(x, Math.max(r.left + 1, 0), Math.min(r.right - 1, innerWidth - 1));
+      const cy = clamp(y, Math.max(r.top + 1, 0), Math.min(r.bottom - 1, innerHeight - 1));
+      if (hit(document.elementFromPoint(cx, cy)) !== target) continue;
+      best = r; distance = d;
+    }
+    return best;
+  }
+  function update() {
+    const r = findTarget();
+    const size = pressed ? 27 : 34;
+    if (r) {
+      const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+      goal = {x:cx + clamp((x - cx) * .12, -9, 9),
+        y:cy + clamp((y - cy) * .15, -6, 6),
+        w:r.width + (pressed ? 4 : 14), h:r.height + (pressed ? 4 : 14),
+        radius:Math.min(30, (r.height + 14) / 2)};
+    } else {
+      goal = {x, y, w:size, h:size, radius:size / 2};
+    }
+    halo.classList.toggle('is-magnetized', Boolean(r));
+    if (!frame) {last = 0; frame = requestAnimationFrame(draw);}
+  }
+  function draw(now) {
+    frame = 0;
+    if (!active || !enabled()) {reset(); return;}
+    const factor = 1 - Math.exp(-Math.min(last ? now - last : 16, 50) / 48);
+    last = now;
+    let settling = false;
+    for (const key of Object.keys(goal)) {
+      current[key] += (goal[key] - current[key]) * factor;
+      if (Math.abs(goal[key] - current[key]) > .2) settling = true;
+      else current[key] = goal[key];
+    }
+    halo.style.width = current.w + 'px';
+    halo.style.height = current.h + 'px';
+    halo.style.borderRadius = current.radius + 'px';
+    halo.style.transform = 'translate3d(' + current.x + 'px,' + current.y + 'px,0) translate(-50%,-50%)';
+    halo.classList.add('is-visible');
+    if (settling) frame = requestAnimationFrame(draw);
+  }
+  function reset() {
+    active = pressed = false;
+    if (frame) cancelAnimationFrame(frame);
+    frame = last = 0;
+    halo.classList.remove('is-visible', 'is-magnetized');
+  }
+  window.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse' || !enabled()) {reset(); return;}
+    x = event.clientX; y = event.clientY;
+    if (!active) {current = {x, y, w:34, h:34, radius:17}; active = true;}
+    update();
+  }, {passive:true});
+  window.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && active) {pressed = true; update();}
+  }, {passive:true});
+  window.addEventListener('pointerup', () => {if (active) {pressed = false; update();}}, {passive:true});
+  window.addEventListener('pointercancel', reset);
+  document.addEventListener('pointerout', event => {if (!event.relatedTarget) reset();});
+  window.addEventListener('blur', reset);
+  window.addEventListener('scroll', () => {if (active) update();}, {passive:true});
+  window.addEventListener('resize', reset);
+  document.addEventListener('visibilitychange', reset);
+  [fine, portfolioReduced, portfolioCompact].forEach(query => query.addEventListener('change', reset));
+})();
